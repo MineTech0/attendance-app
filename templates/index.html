@@ -24,8 +24,13 @@
             </div>
             <div class="form-group">
                 <label for="participants_file">Osallistuja csv:</label>
-                <input type="file" id="participants_file" name="participants_file" accept=".csv" required>
+                <input type="file" id="participants_file" name="participants_file" accept=".csv">
                 <p class="hint">CSV:n tulee sisältää sarake "name" minkä alla kaikki nimet</p>
+            </div>
+            <div class="form-group">
+                <label for="participants_text">Osallistujat:</label>
+                <textarea id="participants_text" name="participants_text"></textarea>
+                <p class="hint">Syötä osallistujien nimet tähän, erottele nimet rivinvaihdolla</p>
             </div>
             <button type="submit">Luo PDF</button>
         </form>

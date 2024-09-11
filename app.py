@@ -41,21 +41,25 @@ def create_attendance_list(course_name, start_date, end_date, participants):
 
     if len(participants) > max_rows:
         row_height = (297 - 50 - 30) / len(participants)  # Adjust row height to fit all participants
-
+    print(row_height)
     # Adjust font size based on row height
-    font_size = max(8, int(row_height - 2))  # Ensure font size is not too small
+    font_size = max(6, int(row_height - 2))  # Ensure font size is not too small
+    print(font_size)
+    
 
     # Table header
     pdf.set_font('Arial', 'B', font_size)
-    pdf.cell(50, row_height, 'Osallistuja', 1)
+    name_width = max([pdf.get_string_width(name) for name in participants]) + 4
+    
+    pdf.cell(name_width, row_height, 'Osallistuja', 1)
     for date in course_dates:
         pdf.cell(col_width, row_height, date.strftime("%d.%m"), 1)
     pdf.ln()
 
     # Table body
-    pdf.set_font('Arial', '', 10)
+    pdf.set_font('Arial', '', font_size)
     for participant in participants:
-        pdf.cell(50, row_height, participant, 1)
+        pdf.cell(name_width, row_height, participant, 1)
         for _ in course_dates:
             pdf.cell(col_width, row_height, '', 1)  # Empty cell for checkmark
         pdf.ln()
@@ -72,9 +76,14 @@ def index():
         start_date = datetime.strptime(request.form['start_date'], "%Y-%m-%d")
         end_date = datetime.strptime(request.form['end_date'], "%Y-%m-%d")
         
-        participants_file = request.files['participants_file']
-        participants_df = pd.read_csv(participants_file)
-        participants = participants_df['name'].tolist()
+        participants_file = request.files.get('participants_file')
+        if participants_file.filename == '':
+            participants_text = request.form.get('participants_text')
+            participants = participants_text.split('\n')
+        else:
+            participants_df = pd.read_csv(participants_file)
+            participants = participants_df['name'].tolist()
+        
         participants.sort()
         
         pdf_path = create_attendance_list(course_name, start_date, end_date, participants)
