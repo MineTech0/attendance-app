@@ -9,6 +9,11 @@
 <body>
     <div class="container">
         <h1>Läsnäololista generaattori</h1>
+        {% if error %}
+        <div class="error">
+            <p>{{ error }}</p>
+        </div>
+        {% endif %}
         <form action="/" method="post" enctype="multipart/form-data">
             <div class="form-group">
                 <label for="course_name">Kurssin nimi:</label>

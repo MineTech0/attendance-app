@@ -1,0 +1,62 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+
+# Development
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Documentation
+README.MD
+API_DOCUMENTATION.md
+DOCKER_README.md
+
+# Test files
+test_api.py
+test_*.pdf
+
+# Static files (will be created at runtime)
+static/*.pdf
+
+# Templates (not needed for API-only)
+templates/
+
+# Original web app (using API-only version)
+app.py
+
+# GitHub workflows
+.github/
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp

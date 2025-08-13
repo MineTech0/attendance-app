@@ -3,13 +3,16 @@ name = "attendance-app"
 version = "0.1.0"
 description = ""
 authors = ["Niilo Kurki <niilo.kurki@hotmail.fi>"]
-readme = "README.md"
+readme = "README.MD"
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.11"
 flask = "^3.0.3"
 fpdf = "^1.7.2"
 pandas = "^2.2.2"
+gunicorn = "^21.2.0"
+requests = "^2.31.0"
 
 
 [build-system]
