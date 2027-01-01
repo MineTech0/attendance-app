@@ -37,7 +37,8 @@ curl -X POST http://localhost:5000/api/attendance \
 ## Local Development
 
 ### Prerequisites
-- Python 3.11+
+- Python 3.14+
+- Liberation fonts in `/usr/share/fonts/truetype/liberation` (Debian/Ubuntu: `fonts-liberation`)
 - Poetry (for dependency management)
 
 ### Setup

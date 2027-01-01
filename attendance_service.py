@@ -2,25 +2,35 @@
 Attendance List Service
 Business logic for generating attendance PDFs
 """
-import pandas as pd
-from fpdf import FPDF
-from datetime import datetime, timedelta
-import os
-from typing import List, Optional
+import csv
 import io
-import base64
+from datetime import datetime, timedelta
+from typing import List
+
+from fpdf import FPDF
+from fpdf.enums import XPos, YPos
+
+# Arial-compatible font with Latin Extended, Greek and Cyrillic glyphs (Debian: fonts-liberation)
+FONT = 'Liberation'
+FONT_DIR = '/usr/share/fonts/truetype/liberation'
 
 
 class PDF(FPDF):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.add_font(FONT, '', f'{FONT_DIR}/LiberationSans-Regular.ttf')
+        self.add_font(FONT, 'B', f'{FONT_DIR}/LiberationSans-Bold.ttf')
+        self.add_font(FONT, 'I', f'{FONT_DIR}/LiberationSans-Italic.ttf')
+
     def header(self):
-        self.set_font('Arial', 'B', 12)
-        self.cell(0, 10, 'Läsnäololista', 0, 1, 'C')
+        self.set_font(FONT, 'B', 12)
+        self.cell(0, 10, 'Läsnäololista', new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='C')
         
     def footer(self):
         # Add generated date
         self.set_y(-15)
-        self.set_font('Arial', 'I', 8)
-        self.cell(0, 10, f'Tulostettu: {datetime.now().strftime("%d.%m.%Y %H:%M")}', 0, 0, 'C')
+        self.set_font(FONT, 'I', 8)
+        self.cell(0, 10, f'Tulostettu: {datetime.now().strftime("%d.%m.%Y %H:%M")}', align='C')
 
 
 class AttendanceService:
@@ -30,11 +40,10 @@ class AttendanceService:
     def parse_participants_from_csv(csv_content: bytes) -> List[str]:
         """Parse participants from CSV content"""
         try:
-            # Read CSV from bytes
-            df = pd.read_csv(io.BytesIO(csv_content))
-            if 'name' not in df.columns:
+            reader = csv.DictReader(io.StringIO(csv_content.decode('utf-8-sig')))
+            if 'name' not in (reader.fieldnames or []):
                 raise ValueError("CSV must contain a 'name' column")
-            return df['name'].dropna().tolist()
+            return [row['name'] for row in reader if row['name'] and row['name'].strip()]
         except Exception as e:
             raise ValueError(f"Error parsing CSV: {str(e)}")
     
@@ -57,7 +66,7 @@ class AttendanceService:
     
     @staticmethod
     def create_attendance_pdf(course_name: str, start_date: datetime, end_date: datetime, 
-                            participants: List[str], save_to_file: bool = True) -> str:
+                            participants: List[str]) -> bytes:
         """
         Create attendance list PDF
         
@@ -66,10 +75,9 @@ class AttendanceService:
             start_date: Course start date
             end_date: Course end date
             participants: List of participant names
-            save_to_file: Whether to save to file (True) or return base64 content (False)
             
         Returns:
-            File path if save_to_file=True, base64 encoded PDF content if save_to_file=False
+            PDF content. Nothing is written to disk, as the list contains personal data.
         """
         if not participants:
             raise ValueError("Participant list cannot be empty")
@@ -83,8 +91,8 @@ class AttendanceService:
         pdf = PDF('P', 'mm', 'A4')  # Portrait orientation, millimeters, A4 size
         pdf.add_page()
         
-        pdf.set_font('Arial', 'B', 16)
-        pdf.cell(0, 10, f'{course_name}', 0, 1, 'C')
+        pdf.set_font(FONT, 'B', 16)
+        pdf.cell(0, 10, course_name, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='C')
         pdf.ln(5)
         
         # Generate dates for the course
@@ -104,7 +112,7 @@ class AttendanceService:
         font_size = max(6, int(row_height - 2))  # Ensure font size is not too small
         
         # Table header
-        pdf.set_font('Arial', 'B', font_size)
+        pdf.set_font(FONT, 'B', font_size)
         name_width = max([pdf.get_string_width(name) for name in participants]) + 4
         
         pdf.cell(name_width, row_height, 'Osallistuja', 1)
@@ -113,24 +121,14 @@ class AttendanceService:
         pdf.ln()
 
         # Table body
-        pdf.set_font('Arial', '', font_size)
+        pdf.set_font(FONT, '', font_size)
         for participant in participants:
             pdf.cell(name_width, row_height, participant, 1)
             for _ in course_dates:
                 pdf.cell(col_width, row_height, '', 1)  # Empty cell for checkmark
             pdf.ln()
 
-        if save_to_file:
-            # Save to file
-            filename = f"{course_name}_läsnäololista.pdf"
-            output_path = os.path.join('static', filename)
-            os.makedirs('static', exist_ok=True)
-            pdf.output(output_path)
-            return output_path
-        else:
-            # Return base64 encoded content
-            pdf_content = pdf.output(dest='S').encode('latin1')
-            return base64.b64encode(pdf_content).decode('utf-8')
+        return bytes(pdf.output())
     
     @staticmethod
     def validate_course_data(course_name: str, start_date: str, end_date: str) -> tuple:

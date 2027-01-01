@@ -30,7 +30,7 @@ API_DOCUMENTATION.md
 DOCKER_README.md
 
 # Test files
-test_api.py
+test_*.py
 test_*.pdf
 
 # Static files (will be created at runtime)

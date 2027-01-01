@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, send_file, jsonify
 from datetime import datetime
-import os
+import io
 from attendance_service import AttendanceService
 
 app = Flask(__name__)
@@ -35,10 +35,15 @@ def index():
                 return render_template('index.html', error="Osallistujia ei löytynyt")
             
             # Generate PDF
-            pdf_path = AttendanceService.create_attendance_pdf(
+            pdf_content = AttendanceService.create_attendance_pdf(
                 course_name, start_date, end_date, participants
             )
-            return send_file(pdf_path, as_attachment=True)
+            return send_file(
+                io.BytesIO(pdf_content),
+                mimetype='application/pdf',
+                as_attachment=True,
+                download_name=f"{course_name}_läsnäololista.pdf",
+            )
             
         except ValueError as e:
             return render_template('index.html', error=str(e))
