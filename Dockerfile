@@ -1,45 +1,33 @@
-# Multi-stage build for smaller final image
-FROM python:3.11-slim as builder
+# Multi-stage build: Poetry stays in the builder, only the app's own packages are shipped
+FROM python:3.14-slim AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Install system dependencies needed for building Python packages
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
+ENV POETRY_VIRTUALENVS_IN_PROJECT=true
 
-# Copy requirements
+RUN pip install --no-cache-dir poetry
+
 COPY pyproject.toml poetry.lock ./
 
-# Install poetry and dependencies
-RUN pip install poetry && \
-    poetry config virtualenvs.create false && \
-    poetry install --only=main
+RUN poetry install --only=main --no-interaction
 
 # Production stage
-FROM python:3.11-slim
+FROM python:3.14-slim
 
-# Set working directory
 WORKDIR /app
 
 # Create non-root user for security
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y \
+# Security updates and the Unicode font used in the PDF
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy Python packages from builder stage
-COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /app/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH"
 
-# Copy application files
-COPY app_api.py attendance_service.py ./
-
-# Create static directory for PDF generation
-RUN mkdir -p static && chown -R appuser:appuser /app
+COPY --chmod=644 app_api.py attendance_service.py ./
 
 # Switch to non-root user
 USER appuser
@@ -49,7 +37,7 @@ EXPOSE 5000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import requests; requests.get('http://localhost:5000/api/health')" || exit 1
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health', timeout=5)"]
 
 # Environment variables
 ENV FLASK_APP=app_api.py

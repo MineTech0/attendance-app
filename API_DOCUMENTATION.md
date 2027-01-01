@@ -150,7 +150,7 @@ The application can be run as a standalone microservice:
 
 ```bash
 # Install dependencies
-pip install flask pandas fpdf2
+pip install flask fpdf2
 
 # Run the service
 python app.py

@@ -1,5 +1,7 @@
 from flask import Flask, jsonify
 from datetime import datetime
+import base64
+import io
 import os
 from attendance_service import AttendanceService
 
@@ -84,7 +86,6 @@ def create_attendance_api():
         elif 'csv_data' in data:
             # Decode base64 CSV data
             try:
-                import base64
                 csv_content = base64.b64decode(data['csv_data'])
                 participants = AttendanceService.parse_participants_from_csv(csv_content)
             except Exception as e:
@@ -98,13 +99,13 @@ def create_attendance_api():
             return jsonify({"error": "No participants found"}), 400
         
         # Generate PDF as base64
-        pdf_base64 = AttendanceService.create_attendance_pdf(
-            course_name, start_date, end_date, participants, save_to_file=False
+        pdf_content = AttendanceService.create_attendance_pdf(
+            course_name, start_date, end_date, participants
         )
         
         return jsonify({
             "success": True,
-            "pdf_base64": pdf_base64,
+            "pdf_base64": base64.b64encode(pdf_content).decode('ascii'),
             "filename": f"{course_name}_läsnäololista.pdf",
             "participant_count": len(participants),
             "course_dates": [date.strftime("%Y-%m-%d") for date in AttendanceService.generate_course_dates(start_date, end_date)]
@@ -146,7 +147,6 @@ def create_attendance_file_api():
                 return jsonify({"error": "Participants must be a list"}), 400
         elif 'csv_data' in data:
             try:
-                import base64
                 csv_content = base64.b64decode(data['csv_data'])
                 participants = AttendanceService.parse_participants_from_csv(csv_content)
             except Exception as e:
@@ -160,11 +160,16 @@ def create_attendance_file_api():
             return jsonify({"error": "No participants found"}), 400
         
         # Generate PDF file
-        pdf_path = AttendanceService.create_attendance_pdf(
-            course_name, start_date, end_date, participants, save_to_file=True
+        pdf_content = AttendanceService.create_attendance_pdf(
+            course_name, start_date, end_date, participants
         )
         
-        return send_file(pdf_path, as_attachment=True)
+        return send_file(
+            io.BytesIO(pdf_content),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f"{course_name}_läsnäololista.pdf",
+        )
         
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
